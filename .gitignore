@@ -50,14 +50,25 @@ config.json
 *.db
 
 # GoReleaser build artifacts
+
 dist/
+
 artifacts/
 
 
+
+
+
 # GitHub workflow temp files
+
 *.sig
+
 *.tar.gz
+
 *.zip
-*.sh
+
+
+
 gimi
-npm/
+
+npm/bin/

@@ -1,0 +1,28 @@
+{
+  "name": "gimi-cli",
+  "version": "0.7.0",
+  "description": "Generate commit messages with AI",
+  "bin": {
+    "gimi": "./gimi.js"
+  },
+  "repository": "https://github.com/shivgitcode/gimi",
+  "author": "shivgitcode",
+  "license": "MIT",
+  "files": [
+    "gimi.js",
+    "bin/"
+  ],
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "git",
+    "commit",
+    "ai",
+    "cli"
+  ],
+  "bugs": {
+    "url": "https://github.com/shivgitcode/gimi/issues"
+  },
+  "homepage": "https://github.com/shivgitcode/gimi#readme"
+}
