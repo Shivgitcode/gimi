@@ -1,117 +1,146 @@
 # GIMI - AI-Powered Commit Message Generator
 
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/shivgitcode/gimi)
+[![Version](https://img.shields.io/npm/v/gimi-cli.svg)](https://www.npmjs.com/package/gimi-cli)
+[![Go Report Card](https://goreportcard.com/badge/github.com/shivgitcode/gimi)](https://goreportcard.com/report/github.com/shivgitcode/gimi)
 
-GIMI is a command-line interface (CLI) tool that uses AI to automatically generate conventional commit messages from your staged git changes. It's designed to streamline your workflow and help you write clear, concise, and well-formatted commit messages.
+GIMI is a command-line interface (CLI) tool that uses AI to automatically generate conventional commit messages from your staged git changes. It supports **Ollama**, **OpenAI**, and **Google Gemini**.
 
-## Installation
+---
 
-You can install GIMI using `go install` or `npm`.
+## 📦 Installation
 
-### Go
+You can install GIMI using **NPM** (recommended) or **Go**.
 
-```bash
-go install github.com/shivgitcode/gimi@v0.1.0
-```
+### Option 1: NPM (Recommended)
 
-Make sure you have Go installed on your system and that your `$GOPATH/bin` is included in your system's `PATH`.
-
-### NPM
+This method installs the pre-compiled binary for your operating system.
 
 ```bash
 npm install -g gimi-cli
 ```
 
-## Usage
+**Troubleshooting: "Command not found"**
+If you run `gimi` and see "command not found", your NPM global bin directory is likely not in your system's PATH.
+1. Run `npm config get prefix` to see where npm installs global packages (e.g., `/usr/local` or `/Users/you/.npm-global`).
+2. Add the `bin` folder inside that prefix to your PATH.
+   - Example (add to `~/.zshrc` or `~/.bashrc`):
+     ```bash
+     export PATH=$PATH:$(npm config get prefix)/bin
+     ```
 
-GIMI is simple to use and has three main commands: `init`, `generate`, and `reset`.
+### Option 2: Go
 
-### 1. Initialize the Configuration
+If you have Go installed, you can build and install directly from the source:
 
-Before you can start generating commit messages, you need to initialize the configuration. This is where you'll choose your AI backend (Ollama, OpenAI or Gemini) and provide your API key if necessary.
+```bash
+go install github.com/shivgitcode/gimi@latest
+```
+
+Ensure your Go bin directory (usually `~/go/bin`) is in your PATH:
+```bash
+export PATH=$PATH:$(go env GOPATH)/bin
+```
+
+---
+
+## 🚀 Usage
+
+### 1. Initialize Configuration
+Run this once to select your AI provider (Ollama, OpenAI, or Gemini) and set API keys.
 
 ```bash
 gimi init
 ```
 
-This command will prompt you to select a backend.
-
-- **Ollama**: If you have a local Ollama instance running, you can use it to generate commit messages. This is a free and fast option.
-- **OpenAI**: If you prefer to use OpenAI's models, you can select this option. You'll be prompted to enter your OpenAI API key.
-- **Gemini**: If you prefer to use Google's models, you can select this option. You'll be prompted to enter your Gemini API key.
-
-The configuration will be saved in `~/.gimi/config.json`.
-
-### 2. Generate a Commit Message
-
-Once you've staged your changes with `git add`, you can generate a commit message:
+### 2. Generate Commit Message
+Stage your changes (`git add .`) and run:
 
 ```bash
 gimi generate
 ```
+The tool will analyze your diff and propose a commit message.
 
-GIMI will read your staged changes, send them to the configured AI backend, and then print the generated commit message to the console.
-
-### 3. Reset the Configuration
-
-If you want to reset your configuration, you can use the `reset` command:
+### 3. Reset Configuration
+To change your provider or keys:
 
 ```bash
 gimi reset
 ```
 
-This will clear your backend and API key settings.
+---
 
-## Configuration
+## 🛠️ Development (For Contributors)
 
-GIMI's configuration is stored in `~/.gimi/config.json`. Here's an example of what the file might look like:
+If you are developing GIMI, follow these steps to avoid "running the old version" issues.
 
-### Ollama
+### Running Locally
+**Do not** just run `gimi` if you want to test your code changes. The `gimi` command points to the installed binary (in `/usr/local/bin` or `$GOPATH/bin`), not your current source code.
 
-```json
-{
-  "Backend": "ollama"
-}
+To run the version you are working on:
+```bash
+# Run directly from source
+go run . generate
+
+# OR
+go run main.go generate
 ```
 
-### OpenAI
+### Installing Your Local Changes
+If you want to use your modified version globally (as the `gimi` command):
 
-```json
-{
-  "Backend": "openai",
-  "apiKey": "sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-}
+```bash
+go install .
 ```
+This overwrites the binary in `$GOPATH/bin` with your current code.
 
-### Gemini
+---
+
+## 📦 Release Process (For Maintainers)
+
+To deploy a new version to NPM so everyone gets the update:
+
+1. **Prerequisites:**
+   - Ensure you are logged into npm: `npm login`
+   - Ensure you have `node` and `go` installed.
+
+2. **Run the Build Script:**
+   We have a helper script that cross-compiles binaries for Windows, Linux, and macOS (AMD64 & ARM64) and updates the version.
+
+   ```bash
+   # Usage: ./build.sh <new-version>
+   ./build.sh 0.8.0
+   ```
+   *This will:*
+   - Clean `npm/bin/`.
+   - Compile binaries for all platforms.
+   - Update the version in `npm/package.json`.
+
+3. **Publish to NPM:**
+   ```bash
+   cd npm
+   npm publish
+   ```
+
+4. **Commit Changes:**
+   Don't forget to commit the version bump and the new build artifacts (if you track them).
+   ```bash
+   git add .
+   git commit -m "chore: release v0.8.0"
+   git tag v0.8.0
+   git push origin v0.8.0
+   ```
+
+---
+
+## ⚙️ Configuration File
+Config is stored in `~/.gimi/config.json`.
 
 ```json
 {
   "Backend": "gemini",
-  "apiKey": "xxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  "apiKey": "your-api-key"
 }
 ```
 
-You can manually edit this file if you need to change your backend or update your API key.
-
-## Backends
-
-GIMI supports the following AI backends:
-
-- **Ollama**: For using local language models.
-- **OpenAI**: For using OpenAI's powerful language models.
-- **Gemini**: For using Google's powerful language models.
-
-## Development
-
-If you want to contribute to GIMI, you can clone the repository and build the project from source.
-
-```bash
-git clone https://github.com/shivgitcode/gimi.git
-cd gimi
-go build .
-```
-
 ## License
-
-This project is licensed under the MIT License.
+MIT

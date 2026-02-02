@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/AlecAivazis/survey/v2"
 	"github.com/briandowns/spinner"
 	"github.com/fatih/color"
 	"github.com/shivgitcode/gimi/ai"
@@ -15,97 +16,90 @@ import (
 	"github.com/spf13/viper"
 )
 
+func GenerateCommand(cmd string, args []string) {
+	generateCmd := flag.NewFlagSet(cmd, flag.ExitOnError)
+	commitFlag := generateCmd.Bool("commit", false, "to commit the changes")
+	backendVar := viper.GetString("backend")
+	apiKey := viper.GetString("apiKey")
+	model := viper.GetString("model")
 
-func GenerateCommand(cmd string,args []string){
-	generateCmd:=flag.NewFlagSet(cmd,flag.ExitOnError)
-	commitFlag:=generateCmd.Bool("commit",false,"to commit the changes")
-	backendVar:=viper.GetString("backend")
-	apiKey:=viper.GetString("apiKey")
-	model:=viper.GetString("model")
-
-	if apiKey=="" || model=="" || backendVar==""{
+	if apiKey == "" || model == "" || backendVar == "" {
 		color.Red("either one of the config (apiKey,model,backendVar) is missing")
 		return
 	}
 
-	stagecmd:=exec.Command("git","add",".")
+	stagecmd := exec.Command("git", "add", ".")
 
-	err:=stagecmd.Run()
-
-	if err!=nil{
+	err := stagecmd.Run()
+	if err != nil {
 		color.Red("cannot stage your changes")
 		return
 	}
 	color.Cyan("Staged Successfully ✔︎")
-	
 
-	if _,err:=os.Stat(helpers.FilePath()); err!=nil{
+	if _, err := os.Stat(helpers.FilePath()); err != nil {
 		color.Red("cannot generate file path do not exist use gimi init to initialize config")
 		return
 	}
 
 	generateCmd.Parse(args)
 
-
-
-	switch backendVar{
-		case "openai":
-			if apiKey==""{
-				color.Yellow("export your own openai api key to use open ai backend\nexport OPENAI_API_KEY=sk-xxx\n else you can use ollama which is free and much faster")
-				return
-			}
-			if model==""{
-				color.Yellow("Cannot find model")
-				return
-			}
-		case "gemini":
-			if apiKey==""{
-				color.Yellow("export your own openai api key to use open ai backend\nexport OPENAI_API_KEY=sk-xxx\n else you can use ollama which is free and much faster")
-				return
-			}
-			if model==""{
-				color.Yellow("Cannot find model")
-				return
-			}
+	switch backendVar {
+	case "openai":
+		if apiKey == "" {
+			color.Yellow("export your own openai api key to use open ai backend\nexport OPENAI_API_KEY=sk-xxx\n else you can use ollama which is free and much faster")
+			return
+		}
+		if model == "" {
+			color.Yellow("Cannot find model")
+			return
+		}
+	case "gemini":
+		if apiKey == "" {
+			color.Yellow("export your own openai api key to use open ai backend\nexport OPENAI_API_KEY=sk-xxx\n else you can use ollama which is free and much faster")
+			return
+		}
+		if model == "" {
+			color.Yellow("Cannot find model")
+			return
+		}
 	}
 
+	s := spinner.New(spinner.CharSets[33], 100*time.Millisecond)
+	s.Prefix = "Getting your commit msg: "
 
-
-	s:=spinner.New(spinner.CharSets[33],100*time.Millisecond)
-	s.Prefix="Getting your commit msg: "
-
-	diff,err:=helpers.GetGitDiff()
-	if err!=nil{
+	diff, err := helpers.GetGitDiff()
+	if err != nil {
 		color.Red(err.Error())
 		return
 	}
-	if strings.TrimSpace(diff)==""{
+	if strings.TrimSpace(diff) == "" {
 		color.Yellow("No staged changes found")
-		return 
+		return
 	}
-	prompt:=helpers.GitDiffPrompt(diff)
+	prompt := helpers.GitDiffPrompt(diff)
 
-	backend:=ai.GetBackend(backendVar,apiKey,model)
+	backend := ai.GetBackend(backendVar, apiKey, model)
 
 	s.Start()
-	starTime:=time.Now()
-	done:=make(chan bool)
-	go func ()  {
-		ticker:=time.NewTicker(100*time.Millisecond)
+	starTime := time.Now()
+	done := make(chan bool)
+	go func() {
+		ticker := time.NewTicker(100 * time.Millisecond)
 		defer ticker.Stop()
-		for{
-			select{
-			case<-done:
+		for {
+			select {
+			case <-done:
 				return
-			case<-ticker.C:
-				elapsed:=time.Since(starTime)
-				s.Suffix=fmt.Sprintf(" :%v",elapsed.Round(10*time.Millisecond))
+			case <-ticker.C:
+				elapsed := time.Since(starTime)
+				s.Suffix = fmt.Sprintf(" :%v", elapsed.Round(10*time.Millisecond))
 			}
 		}
 	}()
 
-	commitMessage,err:=backend.GenerateCommitMessage(prompt)
-	if err!=nil{
+	commitMessage, err := backend.GenerateCommitMessage(prompt)
+	if err != nil {
 		color.Red(err.Error())
 		s.Stop()
 		return
@@ -116,19 +110,23 @@ func GenerateCommand(cmd string,args []string){
 	color.Cyan("This your commit msg :\n")
 
 	fmt.Println(commitMessage)
-	cmdarr:=strings.Split(commitMessage," ")
-	if *commitFlag{
-		commitCmd:=exec.Command(cmdarr[0],cmdarr[1],cmdarr[2],cmdarr[3])
-		output,err:=commitCmd.Output()
-		if err!=nil{
-			color.Red(err.Error())
-			return
+	commitPrompt := helpers.CommitPrompt(commitMessage)
+	commitexcflag := false
+
+	cmdarr := strings.Split(commitMessage, " ")
+	if *commitFlag {
+		survey.AskOne(commitPrompt, &commitexcflag)
+		if commitexcflag {
+			commitCmd := exec.Command(cmdarr[0], cmdarr[1], cmdarr[2], cmdarr[3])
+			output, err := commitCmd.Output()
+			if err != nil {
+				color.Red(err.Error())
+				return
+			}
+			color.Green(string(output))
 		}
-		color.Green(string(output))
 	}
 
-	color.RGB(0, 255, 255).Printf("Processing complete %v\n",time.Since(starTime).Round(100*time.Millisecond))
-
-
-
+	color.RGB(0, 255, 255).Printf("Processing complete %v\n", time.Since(starTime).Round(100*time.Millisecond))
 }
+
