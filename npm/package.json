@@ -1,11 +1,14 @@
 {
   "name": "gimi",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Generate commit messages with AI",
   "bin": {
-    "gimi": "./gimi.js"
+    "gimi": "gimi.js"
   },
-  "repository": "https://github.com/shivgitcode/gimi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shivgitcode/gimi.git"
+  },
   "author": "shivgitcode",
   "license": "MIT",
   "files": [
