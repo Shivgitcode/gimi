@@ -41,6 +41,20 @@ Ensure your Go bin directory (usually `~/go/bin`) is in your PATH:
 export PATH=$PATH:$(go env GOPATH)/bin
 ```
 
+### 🔄 Updating
+
+To update GIMI to the latest version:
+
+**NPM:**
+```bash
+npm install -g gimi-cli@latest
+```
+
+**Go:**
+```bash
+go install github.com/shivgitcode/gimi@latest
+```
+
 ---
 
 ## 🚀 Usage
