@@ -112,6 +112,7 @@ Best regards,
               value={generatedEmail}
               onChange={setGeneratedEmail}
               isLoading={isLoading}
+              recipientEmail={recipientEmail}
             />
           </div>
         </div>
