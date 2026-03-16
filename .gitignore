@@ -72,3 +72,4 @@ artifacts/
 gimi
 
 npm/bin/
+npm/.npmrc
