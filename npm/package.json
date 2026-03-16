@@ -1,6 +1,6 @@
 {
   "name": "gimi-cli",
-  "version": "0.8.3",
+  "version": "0.9.0",
   "description": "Generate commit messages with AI",
   "bin": {
     "gimi": "gimi.js"
