@@ -32,9 +32,14 @@ func FilePath()string{
 
 func PrintList(){
 	fmt.Println("List Of Available Commands")
-	fmt.Println("		init - to generate a config where you can add your openai")
-	fmt.Println("		generate - to generate the commit message")
-	fmt.Println("       reset - to reset the config for gimi")
-	fmt.Println("       help or -h - to see list of available commands")
-
+	fmt.Println("  init             Initialize config with AI provider settings")
+	fmt.Println("  generate         Generate a commit message from staged changes")
+	fmt.Println("    -commit        Auto-commit with the generated message")
+	fmt.Println("    -edit, -e      Edit the generated message in your editor before committing")
+	fmt.Println("    -type, -t      Override commit type (feat, fix, docs, style, refactor, test, chore, perf)")
+	fmt.Println("  commit           Shorthand for 'generate -commit' (supports -edit, -type flags)")
+	fmt.Println("  config show      Display current configuration settings")
+	fmt.Println("  reset            Reset the configuration for gimi")
+	fmt.Println("  help, -h         Show this list of available commands")
+	fmt.Println("  version, -v      Show gimi version")
 }

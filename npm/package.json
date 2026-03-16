@@ -1,6 +1,6 @@
 {
-  "name": "gimi",
-  "version": "0.8.0",
+  "name": "gimi-cli",
+  "version": "0.8.3",
   "description": "Generate commit messages with AI",
   "bin": {
     "gimi": "gimi.js"
@@ -13,10 +13,12 @@
   "license": "MIT",
   "files": [
     "gimi.js",
-    "bin/"
+    "bin/",
+    "postinstall.js"
   ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "postinstall": "node postinstall.js"
   },
   "keywords": [
     "git",

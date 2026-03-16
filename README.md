@@ -1,160 +1,391 @@
-# GIMI - AI-Powered Commit Message Generator
+<p align="center">
+  <pre align="center">
+   ██████╗ ██╗███╗   ███╗██╗
+  ██╔════╝ ██║████╗ ████║██║
+  ██║  ███╗██║██╔████╔██║██║
+  ██║   ██║██║██║╚██╔╝██║██║
+  ╚██████╔╝██║██║ ╚═╝ ██║██║
+   ╚═════╝ ╚═╝╚═╝     ╚═╝╚═╝
+  </pre>
+  <strong>AI-Powered Git Commit Message Generator</strong>
+</p>
 
-[![Version](https://img.shields.io/npm/v/gimi-cli.svg)](https://www.npmjs.com/package/gimi-cli)
-[![Go Report Card](https://goreportcard.com/badge/github.com/shivgitcode/gimi)](https://goreportcard.com/report/github.com/shivgitcode/gimi)
-
-GIMI is a command-line interface (CLI) tool that uses AI to automatically generate conventional commit messages from your staged git changes. It supports **Ollama**, **OpenAI**, and **Google Gemini**.
+<p align="center">
+  <a href="https://github.com/Shivgitcode/gimi/releases"><img src="https://img.shields.io/github/v/release/Shivgitcode/gimi?style=flat-square&color=blue" alt="Release"></a>
+  <a href="https://goreportcard.com/report/github.com/shivgitcode/gimi"><img src="https://goreportcard.com/badge/github.com/shivgitcode/gimi?style=flat-square" alt="Go Report Card"></a>
+  <a href="https://www.npmjs.com/package/gimi-cli"><img src="https://img.shields.io/npm/v/gimi-cli.svg?style=flat-square&color=CB3837" alt="npm version"></a>
+  <a href="https://pkg.go.dev/github.com/shivgitcode/gimi"><img src="https://pkg.go.dev/badge/github.com/shivgitcode/gimi.svg" alt="Go Reference"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="License: MIT"></a>
+  <a href="https://github.com/Shivgitcode/gimi/stargazers"><img src="https://img.shields.io/github/stars/Shivgitcode/gimi?style=flat-square" alt="Stars"></a>
+</p>
 
 ---
 
-## 📦 Installation
+**Gimi** (Git + Commit) is a command-line tool that analyzes your staged Git changes and generates meaningful [conventional commit](https://www.conventionalcommits.org/) messages using AI. It supports multiple AI backends — OpenAI, Google Gemini, and Ollama (local) — so you can choose the provider that fits your workflow.
 
-You can install GIMI using **NPM** (recommended) or **Go**.
+## Features
+
+- **AI-Powered Messages** — Generate conventional commit messages from your staged diffs using OpenAI, Google Gemini, or Ollama
+- **One-Command Commit** — Generate a message and commit in a single step with `gimi commit`
+- **Edit Before Commit** — Review and modify the AI-generated message in your preferred editor before committing
+- **Commit Type Override** — Force a specific conventional commit type (`feat`, `fix`, `docs`, etc.) regardless of AI suggestion
+- **Configuration Display** — View your current setup at a glance without exposing sensitive API keys
+- **Multiple AI Backends** — Switch between OpenAI, Google Gemini, and Ollama with a single command
+- **Local-First Option** — Use Ollama for fully offline, private commit message generation
+- **Conventional Commits** — All generated messages follow the `<type>(scope): <message>` format
+- **Fast & Lightweight** — Single binary, no runtime dependencies
+
+## Table of Contents
+
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Usage](#usage)
+  - [Initialize Configuration](#initialize-configuration)
+  - [Generate a Commit Message](#generate-a-commit-message)
+  - [Generate and Commit](#generate-and-commit)
+  - [Edit Before Commit](#edit-before-commit)
+  - [Override Commit Type](#override-commit-type)
+  - [View Configuration](#view-configuration)
+  - [Reset Configuration](#reset-configuration)
+- [AI Backend Setup](#ai-backend-setup)
+- [Command Reference](#command-reference)
+- [Configuration](#configuration)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Installation
 
 ### Option 1: NPM (Recommended)
 
-This method installs the pre-compiled binary for your operating system.
+Installs a pre-compiled binary for your platform (macOS, Linux, Windows).
 
 ```bash
 npm install -g gimi-cli
 ```
 
-**Troubleshooting: "Command not found"**
-If you run `gimi` and see "command not found", your NPM global bin directory is likely not in your system's PATH.
-1. Run `npm config get prefix` to see where npm installs global packages (e.g., `/usr/local` or `/Users/you/.npm-global`).
-2. Add the `bin` folder inside that prefix to your PATH.
-   - Example (add to `~/.zshrc` or `~/.bashrc`):
-     ```bash
-     export PATH=$PATH:$(npm config get prefix)/bin
-     ```
+> **"Command not found" after install?**
+> Your NPM global `bin` directory may not be in your PATH. Run `npm config get prefix` to find it, then add its `bin/` subdirectory to your PATH:
+> ```bash
+> export PATH="$PATH:$(npm config get prefix)/bin"
+> ```
+> Add the line above to your `~/.zshrc` or `~/.bashrc` to make it permanent.
 
-### Option 2: Go
+### Option 2: Go Install
 
-If you have Go installed, you can build and install directly from the source:
+Requires [Go 1.22+](https://go.dev/dl/):
 
 ```bash
 go install github.com/shivgitcode/gimi@latest
 ```
 
-Ensure your Go bin directory (usually `~/go/bin`) is in your PATH:
+Make sure `$GOPATH/bin` is in your PATH:
+
 ```bash
-export PATH=$PATH:$(go env GOPATH)/bin
+export PATH="$PATH:$(go env GOPATH)/bin"
 ```
 
-### 🔄 Updating
+### Option 3: Build from Source
 
-To update GIMI to the latest version:
-
-**NPM:**
 ```bash
+git clone https://github.com/Shivgitcode/gimi.git
+cd gimi
+go build -o gimi .
+sudo mv gimi /usr/local/bin/   # or anywhere in your PATH
+```
+
+### Updating
+
+```bash
+# NPM
 npm install -g gimi-cli@latest
-```
 
-**Go:**
-```bash
+# Go
 go install github.com/shivgitcode/gimi@latest
 ```
 
----
+## Quick Start
 
-## 🚀 Usage
+```bash
+# 1. Set up your AI provider (one-time)
+gimi init
 
-### 1. Initialize Configuration
-Run this once to select your AI provider (Ollama, OpenAI, or Gemini) and set API keys.
+# 2. Make some code changes, then generate a commit message
+gimi generate
+
+# 3. Or generate AND commit in one step
+gimi commit
+
+# 4. Edit the message before committing
+gimi commit --edit
+```
+
+## Usage
+
+### Initialize Configuration
+
+Run once to select your AI backend and provide credentials:
 
 ```bash
 gimi init
 ```
 
-### 2. Generate Commit Message
-Stage your changes (`git add .`) and run:
+You will be prompted to:
+1. Choose a backend: **OpenAI**, **Gemini**, or **Ollama**
+2. Enter your API key (not required for Ollama)
+3. Choose a model name (defaults provided)
+
+Configuration is saved to `~/.gimi/config.json`.
+
+### Generate a Commit Message
+
+Stage your changes and generate a message:
 
 ```bash
 gimi generate
 ```
-The tool will analyze your diff and propose a commit message.
 
-### 3. Reset Configuration
-To change your provider or keys:
+Gimi will:
+1. Stage all changes (`git add .`)
+2. Read the staged diff
+3. Send it to your configured AI backend
+4. Display the generated conventional commit message
+
+### Generate and Commit
+
+Generate a message and commit in one step:
+
+```bash
+gimi generate -commit
+```
+
+Or use the shorthand:
+
+```bash
+gimi commit
+```
+
+You will be asked to confirm before the commit is executed.
+
+### Edit Before Commit
+
+Review and modify the AI-generated message in your text editor:
+
+```bash
+gimi commit --edit
+# or
+gimi commit -e
+# or
+gimi generate -commit -edit
+```
+
+Gimi opens the message in your `$EDITOR` (falls back to `vim`, then `nano`). Save and exit to proceed with the edited message. Exit without saving or clear the file to cancel the commit.
+
+### Override Commit Type
+
+Force a specific conventional commit type:
+
+```bash
+gimi commit --type feat
+# or
+gimi commit -t fix
+# or
+gimi generate -type docs
+```
+
+Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`
+
+You can combine flags:
+
+```bash
+# Override type AND edit before committing
+gimi commit -t refactor --edit
+```
+
+### View Configuration
+
+Display your current settings without exposing API keys:
+
+```bash
+gimi config show
+```
+
+Example output:
+
+```
+┌─────────────────────────────────────┐
+│        GIMI Configuration            │
+├─────────────────────────────────────┤
+  AI Backend:      Gemini
+  Model:           gemini-2.5-flash
+  API Key:         configured
+└─────────────────────────────────────┘
+```
+
+### Reset Configuration
+
+Clear all settings and start fresh:
 
 ```bash
 gimi reset
 ```
 
----
+## AI Backend Setup
 
-## 🛠️ Development (For Contributors)
+### OpenAI
 
-If you are developing GIMI, follow these steps to avoid "running the old version" issues.
+1. Get an API key from [platform.openai.com](https://platform.openai.com/api-keys)
+2. Run `gimi init`, select **openai**
+3. Enter your API key and model (default: `gpt-4.1`)
 
-### Running Locally
-**Do not** just run `gimi` if you want to test your code changes. The `gimi` command points to the installed binary (in `/usr/local/bin` or `$GOPATH/bin`), not your current source code.
+### Google Gemini
 
-To run the version you are working on:
-```bash
-# Run directly from source
-go run . generate
+1. Get an API key from [Google AI Studio](https://aistudio.google.com/apikey)
+2. Run `gimi init`, select **gemini**
+3. Enter your API key and model (default: `gemini-2.5-flash`)
 
-# OR
-go run main.go generate
-```
+### Ollama (Local / Offline)
 
-### Installing Your Local Changes
-If you want to use your modified version globally (as the `gimi` command):
+1. Install Ollama from [ollama.com](https://ollama.com)
+2. Pull a model: `ollama pull qwen2.5`
+3. Run `gimi init`, select **ollama**
+4. No API key needed — runs entirely on your machine
 
-```bash
-go install .
-```
-This overwrites the binary in `$GOPATH/bin` with your current code.
+## Command Reference
 
----
+| Command | Description |
+|---|---|
+| `gimi init` | Initialize configuration (select AI backend, set API key) |
+| `gimi generate` | Generate a commit message from staged changes |
+| `gimi generate -commit` | Generate and commit after confirmation |
+| `gimi commit` | Shorthand for `generate -commit` |
+| `gimi commit --edit` / `-e` | Edit the generated message in your editor before committing |
+| `gimi commit --type <type>` / `-t <type>` | Override the commit type (`feat`, `fix`, `docs`, etc.) |
+| `gimi config show` | Display current configuration |
+| `gimi reset` | Reset configuration to defaults |
+| `gimi help` / `-h` | Show available commands |
+| `gimi version` / `-v` | Show version |
 
-## 📦 Release Process (For Maintainers)
+## Configuration
 
-To deploy a new version to NPM so everyone gets the update:
-
-1. **Prerequisites:**
-   - Ensure you are logged into npm: `npm login`
-   - Ensure you have `node` and `go` installed.
-
-2. **Run the Build Script:**
-   We have a helper script that cross-compiles binaries for Windows, Linux, and macOS (AMD64 & ARM64) and updates the version.
-
-   ```bash
-   # Usage: ./build.sh <new-version>
-   ./build.sh 0.8.0
-   ```
-   *This will:*
-   - Clean `npm/bin/`.
-   - Compile binaries for all platforms.
-   - Update the version in `npm/package.json`.
-
-3. **Publish to NPM:**
-   ```bash
-   cd npm
-   npm publish
-   ```
-
-4. **Commit Changes:**
-   Don't forget to commit the version bump and the new build artifacts (if you track them).
-   ```bash
-   git add .
-   git commit -m "chore: release v0.8.0"
-   git tag v0.8.0
-   git push origin v0.8.0
-   ```
-
----
-
-## ⚙️ Configuration File
-Config is stored in `~/.gimi/config.json`.
+Configuration is stored in `~/.gimi/config.json`:
 
 ```json
 {
-  "Backend": "gemini",
-  "apiKey": "your-api-key"
+  "backend": "gemini",
+  "apiKey": "your-api-key-here",
+  "model": "gemini-2.5-flash"
 }
 ```
 
+| Field | Description | Required |
+|---|---|---|
+| `backend` | AI provider: `openai`, `gemini`, or `ollama` | Yes |
+| `apiKey` | API key for the selected provider | Yes (except Ollama) |
+| `model` | Model name to use for generation | Yes |
+
+> **Security Note:** Your API key is stored locally in `~/.gimi/config.json`. The `gimi config show` command never displays the actual key value.
+
+## Troubleshooting
+
+### "Command not found" after installation
+
+Ensure the installation directory is in your PATH:
+
+```bash
+# For NPM installs
+export PATH="$PATH:$(npm config get prefix)/bin"
+
+# For Go installs
+export PATH="$PATH:$(go env GOPATH)/bin"
+```
+
+### "Either one of the config is missing"
+
+Run `gimi init` to set up your configuration, or `gimi config show` to check what's missing.
+
+### "No staged changes found"
+
+Gimi needs staged changes to generate a message. Make sure you have modified files:
+
+```bash
+git status          # Check for changes
+git add .           # Stage changes
+gimi generate       # Now generate
+```
+
+### Ollama connection errors
+
+Ensure Ollama is running:
+
+```bash
+ollama serve        # Start the Ollama server
+ollama list         # Verify models are available
+```
+
+### Editor doesn't open (--edit flag)
+
+Set your preferred editor:
+
+```bash
+export EDITOR=nano  # or vim, code --wait, etc.
+```
+
+Add to `~/.zshrc` or `~/.bashrc` to make permanent.
+
+### Invalid commit type
+
+The `--type` flag only accepts conventional commit types:
+
+```
+feat, fix, docs, style, refactor, test, chore, perf
+```
+
+## Development
+
+### Running from Source
+
+```bash
+# Run directly (does NOT use the installed binary)
+go run . generate
+go run . commit --edit
+
+# Install your local changes as the global `gimi` command
+go install .
+```
+
+### Release Process
+
+```bash
+# Cross-compile and update version
+./build.sh 1.0.0
+
+# Publish to NPM
+cd npm && npm publish
+
+# Tag and push
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines.
+
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on:
+
+- Reporting bugs and requesting features
+- Setting up the development environment
+- Submitting pull requests
+- Code style and conventions
+
 ## License
-MIT
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+
+---
+
+<p align="center">
+  Copyright &copy; 2025 [Your Name]. All rights reserved.<br>
+  Made with care for developers who write better code than commit messages.
+</p>

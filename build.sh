@@ -13,6 +13,8 @@ APP_NAME=gimi                # binary name
 OUT_DIR=npm/bin       # output folder
 MAIN_PATH=./                 # or ./cmd/gimi if you use that
 
+# Clean output directory
+rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR"
 
 build() {
@@ -25,7 +27,7 @@ build() {
   echo "→ Building $OUTPUT"
 
   GOOS=$OS GOARCH=$ARCH CGO_ENABLED=0 \
-    go build -ldflags "-s -w" \
+    go build -ldflags "-s -w -X main.Version=$VERSION" \
     -o "$OUTPUT" "$MAIN_PATH"
 }
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"time"
 
@@ -16,9 +17,114 @@ import (
 	"github.com/spf13/viper"
 )
 
+// validCommitTypes defines the allowed conventional commit types for --type flag validation.
+var validCommitTypes = []string{"feat", "fix", "docs", "style", "refactor", "test", "chore", "perf"}
+
+// isValidCommitType checks if the given type is a valid conventional commit type.
+func isValidCommitType(t string) bool {
+	for _, valid := range validCommitTypes {
+		if t == valid {
+			return true
+		}
+	}
+	return false
+}
+
+// overrideCommitType replaces the commit type in the AI-generated message with the user's chosen type.
+// Handles formats like: git commit -m "<type>(scope): msg" and git commit -m "<type>: msg"
+func overrideCommitType(commitMessage string, newType string) string {
+	// Match the type portion in conventional commit format: type(scope): or type:
+	re := regexp.MustCompile(`(git commit -m\s+["']?)(\w+)(\(|:)`)
+	return re.ReplaceAllString(commitMessage, "${1}"+newType+"${3}")
+}
+
+// extractMessageFromCommit extracts just the commit message text from the full git commit command.
+// Input:  git commit -m "feat(scope): some message"
+// Output: feat(scope): some message
+func extractMessageFromCommit(commitMessage string) string {
+	// Match content between quotes in git commit -m "..." or git commit -m '...'
+	re := regexp.MustCompile(`git commit -m\s+["'](.+?)["']\s*$`)
+	matches := re.FindStringSubmatch(commitMessage)
+	if len(matches) >= 2 {
+		return matches[1]
+	}
+	// Fallback: try to get everything after -m
+	parts := strings.SplitN(commitMessage, "-m ", 2)
+	if len(parts) == 2 {
+		msg := strings.TrimSpace(parts[1])
+		// Strip surrounding quotes if present
+		msg = strings.Trim(msg, "\"'")
+		return msg
+	}
+	return commitMessage
+}
+
+// rebuildCommitCommand reconstructs the full git commit command from an edited message.
+func rebuildCommitCommand(message string) string {
+	return fmt.Sprintf(`git commit -m "%s"`, message)
+}
+
+// openInEditor opens the given text in the user's preferred editor for editing.
+// Falls back to vim, then nano if $EDITOR is not set.
+// Returns the edited text, or an error if the editor fails or user cancels.
+func openInEditor(content string) (string, error) {
+	// Create a temporary file for editing
+	tmpFile, err := os.CreateTemp("", "gimi-commit-*.txt")
+	if err != nil {
+		return "", fmt.Errorf("failed to create temp file: %w", err)
+	}
+	tmpPath := tmpFile.Name()
+	defer os.Remove(tmpPath)
+
+	// Write the commit message to the temp file
+	if _, err := tmpFile.WriteString(content); err != nil {
+		tmpFile.Close()
+		return "", fmt.Errorf("failed to write to temp file: %w", err)
+	}
+	tmpFile.Close()
+
+	// Determine editor: $EDITOR -> vim -> nano
+	editor := os.Getenv("EDITOR")
+	if editor == "" {
+		editor = "vim"
+		// Check if vim is available, fallback to nano
+		if _, err := exec.LookPath("vim"); err != nil {
+			editor = "nano"
+		}
+	}
+
+	// Open the editor with the temp file
+	editorCmd := exec.Command(editor, tmpPath)
+	editorCmd.Stdin = os.Stdin
+	editorCmd.Stdout = os.Stdout
+	editorCmd.Stderr = os.Stderr
+
+	if err := editorCmd.Run(); err != nil {
+		return "", fmt.Errorf("editor exited with error: %w", err)
+	}
+
+	// Read the edited content back
+	edited, err := os.ReadFile(tmpPath)
+	if err != nil {
+		return "", fmt.Errorf("failed to read edited file: %w", err)
+	}
+
+	result := strings.TrimSpace(string(edited))
+	if result == "" {
+		return "", fmt.Errorf("empty commit message, commit cancelled")
+	}
+
+	return result, nil
+}
+
 func GenerateCommand(cmd string, args []string) {
 	generateCmd := flag.NewFlagSet(cmd, flag.ExitOnError)
 	commitFlag := generateCmd.Bool("commit", false, "to commit the changes")
+	editFlag := generateCmd.Bool("edit", false, "edit the generated commit message before committing")
+	eFlag := generateCmd.Bool("e", false, "edit the generated commit message before committing (shorthand)")
+	typeFlag := generateCmd.String("type", "", "override commit type (feat, fix, docs, style, refactor, test, chore, perf)")
+	tFlag := generateCmd.String("t", "", "override commit type (shorthand)")
+
 	backendVar := viper.GetString("backend")
 	apiKey := viper.GetString("apiKey")
 	model := viper.GetString("model")
@@ -43,6 +149,20 @@ func GenerateCommand(cmd string, args []string) {
 	}
 
 	generateCmd.Parse(args)
+
+	// Resolve shorthand flags: -e is alias for --edit, -t is alias for --type
+	wantEdit := *editFlag || *eFlag
+	commitType := *typeFlag
+	if commitType == "" {
+		commitType = *tFlag
+	}
+
+	// Validate commit type if provided
+	if commitType != "" && !isValidCommitType(commitType) {
+		color.Red("Invalid commit type: %q", commitType)
+		fmt.Printf("Valid types: %s\n", strings.Join(validCommitTypes, ", "))
+		return
+	}
 
 	switch backendVar {
 	case "openai":
@@ -107,9 +227,31 @@ func GenerateCommand(cmd string, args []string) {
 	close(done)
 	s.Stop()
 
+	// Apply commit type override if --type/-t was provided
+	if commitType != "" {
+		commitMessage = overrideCommitType(commitMessage, commitType)
+		color.Yellow("Commit type overridden to: %s", commitType)
+	}
+
 	color.Cyan("This your commit msg :\n")
 
 	fmt.Println(commitMessage)
+
+	// If --edit/-e flag is set, open the message in an editor for modification
+	if wantEdit {
+		color.Cyan("\nOpening editor to modify commit message...")
+		msgText := extractMessageFromCommit(commitMessage)
+		editedMsg, err := openInEditor(msgText)
+		if err != nil {
+			color.Red("Edit cancelled: %s", err.Error())
+			return
+		}
+		// Rebuild the full commit command with the edited message
+		commitMessage = rebuildCommitCommand(editedMsg)
+		color.Cyan("Updated commit msg :\n")
+		fmt.Println(commitMessage)
+	}
+
 	commitPrompt := helpers.CommitPrompt(commitMessage)
 	commitexcflag := false
 
@@ -129,4 +271,3 @@ func GenerateCommand(cmd string, args []string) {
 
 	color.RGB(0, 255, 255).Printf("Processing complete %v\n", time.Since(starTime).Round(100*time.Millisecond))
 }
-
