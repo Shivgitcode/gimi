@@ -45,6 +45,7 @@
   - [Generate and Commit](#generate-and-commit)
   - [Edit Before Commit](#edit-before-commit)
   - [Override Commit Type](#override-commit-type)
+  - [Browse Commit History](#browse-commit-history)
   - [View Configuration](#view-configuration)
   - [Reset Configuration](#reset-configuration)
 - [AI Backend Setup](#ai-backend-setup)
@@ -202,6 +203,28 @@ You can combine flags:
 gimi commit -t refactor --edit
 ```
 
+### Browse Commit History
+
+View recent commits and copy any commit command for reuse:
+
+```bash
+gimi history
+```
+
+Use `-n` to control how many commits to show:
+
+```bash
+gimi history -n 20
+```
+
+Gimi will:
+1. Display your recent commits in an interactive list
+2. Let you select one with arrow keys
+3. Show the full `git commit -m "..."` command
+4. Automatically copy it to your clipboard (macOS/Linux/Windows)
+
+This is useful when you want to reuse a past commit message format or replicate a commit style.
+
 ### View Configuration
 
 Display your current settings without exposing API keys:
@@ -261,6 +284,8 @@ gimi reset
 | `gimi commit` | Shorthand for `generate -commit` |
 | `gimi commit --edit` / `-e` | Edit the generated message in your editor before committing |
 | `gimi commit --type <type>` / `-t <type>` | Override the commit type (`feat`, `fix`, `docs`, etc.) |
+| `gimi history` | Browse recent commits and copy a commit command |
+| `gimi history -n 20` | Show last 20 commits (default: 10) |
 | `gimi config show` | Display current configuration |
 | `gimi reset` | Reset configuration to defaults |
 | `gimi help` / `-h` | Show available commands |

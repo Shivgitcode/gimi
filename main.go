@@ -37,6 +37,8 @@ func main(){
 		// Supports: gimi commit --edit, gimi commit -e, gimi commit --type feat, gimi commit -t fix
 		commitArgs := append([]string{"-commit"}, args...)
 		cmd.GenerateCommand("generate", commitArgs)
+	case "history":
+		cmd.HistoryCommand(args)
 	case "config":
 		cmd.ConfigCommand(args)
 	case "reset":

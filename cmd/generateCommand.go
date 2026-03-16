@@ -255,11 +255,13 @@ func GenerateCommand(cmd string, args []string) {
 	commitPrompt := helpers.CommitPrompt(commitMessage)
 	commitexcflag := false
 
-	cmdarr := strings.Split(commitMessage, " ")
 	if *commitFlag {
 		survey.AskOne(commitPrompt, &commitexcflag)
 		if commitexcflag {
-			commitCmd := exec.Command(cmdarr[0], cmdarr[1], cmdarr[2], cmdarr[3])
+			// Extract the full message and pass it as a single -m argument
+			// so spaces in the message are not split into separate args
+			msg := extractMessageFromCommit(commitMessage)
+			commitCmd := exec.Command("git", "commit", "-m", msg)
 			output, err := commitCmd.Output()
 			if err != nil {
 				color.Red(err.Error())
