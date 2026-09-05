@@ -12,6 +12,7 @@
 /dist/
 /out/
 *.out
+venv
 
 # IDE/editor files
 .vscode/
